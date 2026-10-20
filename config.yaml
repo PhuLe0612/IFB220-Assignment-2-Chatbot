@@ -1,0 +1,7 @@
+api:
+  base_url: "https://qut-ai.azure-api.net/ifb220/openai/"
+  api_version: "2025-03-01-preview"
+  chat_deployment: "gpt-4.1-mini"
+  embedding_deployment: "text-embedding-3-small"
+  timeout_seconds: 30
+  max_retries: 2
