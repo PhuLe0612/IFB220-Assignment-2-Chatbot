@@ -11,7 +11,10 @@ from context_manager import (
     compress_history, 
     estimate_tokens
 )
-from guardrails import check_input_rules
+from guardrails import (
+    check_input_rules,
+    redact_pii
+)
 
 # The assistant's system prompt (guardrail L4). The {placeholders} are filled from
 # config.yaml, so changing the topic needs no code changes.
@@ -85,6 +88,13 @@ def main():
             print(api.totals)
             print(f"History: {len(history)} messages, about {estimate_tokens(history)} tokens")
             continue
+
+        # redact phone number, email, card number
+        user_text, pii_found = redact_pii(user_text)
+        if pii_found:
+            print(f"(Removed personal details from your message: {', '.join(pii_found)})")
+
+        # check against guardrail in configuration to see if user_text pass
         allowed, reason = check_input_rules(user_text, cfg["guardrails"])
         if not allowed:
             if reason == "too_long":
@@ -110,6 +120,7 @@ def main():
 
         history.append({"role": "assistant", "content": reply})
         print(f"Assistant: {reply}")
+        # if the history is over the token budget, summarise all but the most recent turns
         history = compress_history(api, history, cfg["context"])
     print("Bye! Session totals:", api.totals)
 

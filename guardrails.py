@@ -33,3 +33,26 @@ def check_input_rules(text, guard_cfg):
         if phrase in clean:
             return False, f"blocked_phrase: {phrase}"
     return True, "ok"
+
+
+# Personal details removed before logging and before anything is sent to the API.
+# CARD comes before PHONE so a card number isn't half-matched as a phone number.
+PII_PATTERNS = {
+    "EMAIL": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    "CARD": r"\b(?:\d[ -]?){12,18}\d\b",
+    "PHONE": r"\+\d(?:[ ().-]{0,2}\d){6,14}\b|\b0[2-478](?:[ -]?\d){8}\b",
+}
+
+
+def redact_pii(text):
+    """Replace emails, card numbers and phone numbers (Australian local or any +country code) with labels.
+
+    Returns (redacted_text, list_of_labels_found).
+    """
+
+    found = []
+    for label, pattern in PII_PATTERNS.items():
+        text, count = re.subn(pattern, f"[{label}]", text)
+        if count:
+            found.append(label)
+    return text, found
