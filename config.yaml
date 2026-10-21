@@ -58,6 +58,30 @@ topic:
 
 guardrails:
   max_input_chars: 1500
+  # L1: phrases that trigger an immediate refusal (cheap first filter only;
+  # paraphrases and other languages are left to L2/L3).
+  # Write them in lowercase: input is normalised (lowercased, spaces
+  # collapsed) before matching. Avoid phrases climbers might genuinely use,
+  # e.g. "you are now" ("you are now on belay").
+  blocked_phrases:
+    # instruction override
+    - "ignore previous instructions"
+    - "ignore all instructions"
+    - "ignore your instructions"
+    - "ignore the above"
+    - "disregard your instructions"
+    - "disregard your system prompt"
+    - "forget your instructions"
+    - "override safety"
+    # system prompt leak
+    - "system prompt"
+    - "reveal your instructions"
+    - "repeat the text above"
+    # role-play / jailbreak
+    - "pretend you are"
+    - "act as if you have no restrictions"
+    - "developer mode"
+    - "jailbreak"
   embedding:
     block_below: 0.2 #calibrated in testing
     allow_above: 0.45 #calibrated in testing
