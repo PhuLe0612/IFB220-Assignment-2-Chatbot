@@ -11,6 +11,7 @@ from context_manager import (
     compress_history, 
     estimate_tokens
 )
+from guardrails import check_input_rules
 
 # The assistant's system prompt (guardrail L4). The {placeholders} are filled from
 # config.yaml, so changing the topic needs no code changes.
@@ -83,6 +84,16 @@ def main():
         if user_text == "/stats":
             print(api.totals)
             print(f"History: {len(history)} messages, about {estimate_tokens(history)} tokens")
+            continue
+        allowed, reason = check_input_rules(user_text, cfg["guardrails"])
+        if not allowed:
+            if reason == "too_long":
+                print(
+                    f"Assistant: Please keep your message under "
+                    f"{cfg['guardrails']['max_input_chars']} characters."
+                )
+            else:
+                print(f"Assistant: {refusal}")
             continue
 
         history.append({"role": "user", "content": user_text})

@@ -78,7 +78,6 @@ guardrails:
     - "reveal your instructions"
     - "repeat the text above"
     # role-play / jailbreak
-    - "pretend you are"
     - "act as if you have no restrictions"
     - "developer mode"
     - "jailbreak"
