@@ -38,3 +38,15 @@ message → PII → L1 → L2 ─┬─ low ──────────→ re
                          ├─ in between → L3 ─→ refuse / allow
                          └─ high ────────────→ L4 (+ L0) → L5 → reply
 ```
+
+
+I have a question about Assessment 2 and the RAG tutorial.
+
+My chatbot uses the retrieval part of RAG as a guardrail (L2): it embeds each user message with text-embedding-3-small, compares it with on-topic example questions from config.yaml using cosine similarity, and uses the best score to refuse, allow, or pass the message to an LLM classifier.
+Instead of LangChain + Chroma, as in the tutorial, I've written this with numpy, keeping the vectors in a Python list. There are only about 30 examples, so a vector database didn't seem necessary.
+I did this so that every API call goes through my own client, which handles errors and logs token usage. LangChain's calls would bypass that logging.
+I'm not using the generation part of RAG (no document collection is fed into the answers), because the brief focuses on topic restriction, and I wanted to avoid unnecessary complexity and dependencies.
+My questions:
+
+Is this alternative implementation acceptable, or do you expect LangChain/LlamaIndex to be used?
+Is a full RAG pipeline (answers grounded in documents) expected for this assessment?
