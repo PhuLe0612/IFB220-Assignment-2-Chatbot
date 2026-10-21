@@ -198,6 +198,7 @@ class ApiClient:
 
 
 if __name__ == "__main__":
+    print("Testing api_client.py:")
     from guardrails import cosine_sim
 
     cfg = load_config()
