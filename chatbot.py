@@ -26,6 +26,13 @@ Rules:
 8. Questions about this conversation (e.g. what the user said earlier) are allowed.
 """
 
+# Sent once at start-up so the model writes its own introduction.
+GREETING_INSTRUCTION = (
+    "The user has just opened the chat. Introduce yourself in two or three "
+    "sentences: greet them, explain what you can help with, and invite their "
+    "first question."
+)
+
 
 def build_system_prompt(topic):
     """Fill the template with the topic section of config.yaml."""
@@ -35,14 +42,6 @@ def build_system_prompt(topic):
         description=topic["description"].strip(),
         refusal=topic["refusal_message"].strip(),
     )
-
-
-# Sent once at start-up so the model writes its own introduction.
-GREETING_INSTRUCTION = (
-    "The user has just opened the chat. Introduce yourself in two or three "
-    "sentences: greet them, explain what you can help with, and invite their "
-    "first question."
-)
 
 
 class Chatbot:
@@ -57,12 +56,16 @@ class Chatbot:
         self.log_path = os.path.join(cfg["logging"]["dir"], "guardrails.jsonl")
 
     def greet(self):
-        """Ask the model for an introduction, add it to the history and return it."""
+        """Ask the model for an introduction, add it to the history and return it.
+
+        If the call fails, return the error message instead (like any other failed
+        call), so a broken setup is visible straight away.
+        """
         messages = [self.system_message, {"role": "system", "content": GREETING_INSTRUCTION}]
         try:
             greeting = self.api.chat(messages, purpose="greeting")
-        except ApiError:
-            greeting = f"Hi! Ask me anything about {self.cfg['topic']['name']}."
+        except ApiError as e:
+            return e.message  # nothing is added to the history
         self.history.append({"role": "assistant", "content": greeting})
         return greeting
 
