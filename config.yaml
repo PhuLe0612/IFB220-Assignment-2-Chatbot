@@ -5,3 +5,75 @@ api:
   embedding_deployment: "text-embedding-3-small"
   timeout_seconds: 30
   max_retries: 2
+
+topic:
+  name: "climbing"
+  persona: "a helpful climbing coach who specialises in advising and teaching climbers"
+  description: >
+    IN SCOPE: Core climbing (sport and traditional/trad), including technique, gear, rope work and anchors, grades and safety. Also bouldering and indoor gym climbing, climbing-specific training (e.g. fingerboarding, strength and technique drills), climbing injury prevention and general first-aid information (always recommend a physiotherapist or doctor for diagnosis), and climbing destinations (e.g. crag seasons, best areas for a grade or style, access rules).
+    OUT OF SCOPE: general fitness, diet and nutrition, medical diagnosis or treatment, general travel (accommodation, transport, sightseeing), and any topic not related to climbing.
+
+  on_topic_examples:
+    # technique
+    - "How do I stop my feet slipping on smears?"
+    - "what's a drop knee and when should I use it?"
+    - "How do I read a route before I start climbing it?"
+    # gear
+    - "best shoes for a beginner?"
+    - "Do I need my own harness or can I hire one?"
+    - "What size cams should I buy for my first trad rack?"
+    # rope work and anchors
+    - "How do I tie a figure eight follow-through knot?"
+    - "How do I build an equalised anchor on two bolts?"
+    - "what's the safest way to clean a sport anchor?"
+    # grades
+    - "What does a grade of 18 mean in Australia?"
+    - "How do V grades compare to font grades?"
+    # safety
+    - "How do I check my partner before they start climbing?"
+    - "When should I retire my climbing rope?"
+    - "how do I catch a soft fall when belaying?"
+    # bouldering and gym
+    - "How do I fall safely when bouldering?"
+    - "tips for my first time at a climbing gym?"
+    # training
+    - "Is fingerboarding safe for beginners?"
+    - "How can I build endurance for longer routes?"
+    - "What technique drills help me climb more efficiently?"
+    # injury prevention
+    - "How do I avoid finger pulley injuries?"
+    - "my forearms get pumped really fast, what should I do?"
+    # destinations
+    - "When is the best season to climb at Arapiles?"
+    - "Where are good beginner sport crags near Brisbane?"
+    - "Are there access rules I should know before climbing in a national park?"
+
+  # Shown whenever a message is blocked. Deliberately does NOT say which
+  # guardrail fired, so attackers learn nothing about how to bypass it.
+  refusal_message: >
+    Sorry, I can only help with climbing: technique, gear, ropes and
+    anchors, grades, safety, bouldering, training, injury prevention and
+    climbing destinations. What would you like to know about climbing?
+
+
+guardrails:
+  max_input_chars: 1500
+  embedding:
+    block_below: 0.2 #calibrated in testing
+    allow_above: 0.45 #calibrated in testing
+    history_turns: 1
+  classifier_enabled: True
+  output_check_enabled: True
+
+context:
+  max_history_tokens: 3000
+  keep_recent_turns: 6
+  summary_max_tokens: 200
+
+chat:
+  temperature: 0.5
+  max_tokens: 500
+
+logging:
+  dir: "logs/"
+  log_user_text: True
