@@ -90,7 +90,7 @@ guardrails:
   output_check_enabled: True
 
 context:
-  max_history_tokens: 3000
+  max_history_tokens: 3500
   keep_recent_turns: 6
   summary_max_tokens: 200
 

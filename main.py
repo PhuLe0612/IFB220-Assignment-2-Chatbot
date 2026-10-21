@@ -7,6 +7,10 @@ from api_client import (
     ApiError,
     ContentFilterError,
 )
+from context_manager import (
+    compress_history, 
+    estimate_tokens
+)
 
 # The assistant's system prompt (guardrail L4). The {placeholders} are filled from
 # config.yaml, so changing the topic needs no code changes.
@@ -78,6 +82,7 @@ def main():
             break
         if user_text == "/stats":
             print(api.totals)
+            print(f"History: {len(history)} messages, about {estimate_tokens(history)} tokens")
             continue
 
         history.append({"role": "user", "content": user_text})
@@ -94,7 +99,7 @@ def main():
 
         history.append({"role": "assistant", "content": reply})
         print(f"Assistant: {reply}")
-
+        history = compress_history(api, history, cfg["context"])
     print("Bye! Session totals:", api.totals)
 
 
