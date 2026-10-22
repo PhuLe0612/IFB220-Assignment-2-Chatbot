@@ -158,6 +158,14 @@ The check is "does the store contain any chunks", not "does the folder exist", b
 - `data/wikivoyage_rock_climbing.txt`: Wikivoyage, "Rock climbing", https://en.wikivoyage.org/wiki/Rock_climbing (revision 5380146, CC BY-SA 4.0)
 
 ### Changing the topic
-To use the assistant for another topic, replace the files in `data/` with documents for that topic, update `config.yaml`, and **delete the `chroma_db/` folder** so the knowledge base is rebuilt from the new documents on the next start.
+No code changes are needed. There are two levels:
+
+1. **Minimum:** rewrite the `topic` section of `config.yaml` (name, persona, description, refusal message, on-topic examples), replace the files in `data/` with documents for the new topic, and **delete the `chroma_db/` folder** so the knowledge base is rebuilt from the new documents on the next start. The assistant then runs with the settings tuned for climbing.
+2. **Recommended:** also replace the labelled messages in `calibration.yaml` with ones for the new topic, run `calibrate_l2.py` (and the RAG evaluation script), and adjust the thresholds and RAG settings in `config.yaml` if any problems show up.
+
+`calibration.yaml` is only read by the calibration scripts, never by the chatbot, so leaving it unchanged doesn't break anything. It is kept separate from `config.yaml` because it holds test data rather than settings. What the climbing-tuned values mean for another topic:
+- **RAG settings** (`chunk_size`, `chunk_overlap`, `top_k`) depend mostly on the kind of documents (e.g. encyclopedia-style text) rather than the topic, so they are a reasonable default.
+- **Grounding and query rewriting** are topic-neutral design choices.
+- **The L2 thresholds** (`block_below`, `allow_above`) are the least transferable, because the scores depend on the new topic's on-topic examples. In a quick test with a motor-vehicles config, a clearly on-topic question scored 0.458, just above `allow_above`. Without recalibrating, expect more messages to be passed to the L3 classifier (extra cost) and possibly some false refusals by L2. L3, the system prompt and grounding are unaffected.
 
 **Assumption:** when the topic is changed, the organisation deploying the assistant provides its own company-specific documents (e.g. product information, policies, FAQs) in `data/`, either alongside public sources like Wikipedia or instead of them. The organisation is responsible for that data being accurate, up to date and allowed to be used for this purpose. Its files use the same format: `.txt` with the same header, where `Source:` can name an internal document instead of a URL.

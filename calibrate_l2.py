@@ -1,10 +1,10 @@
 """Calibrate the L2 embedding thresholds.
 
-Scores the labelled messages in the `calibration.l2` section of the config against
-the on_topic_examples, and shows what L2 would do with each one under the
-current thresholds. Everything topic-specific lives in the config file.
+Scores the labelled messages in the `l2` section of calibration.yaml against the
+on_topic_examples in config.yaml, and shows what L2 would do with each one under
+the current thresholds. Everything topic-specific lives in the two YAML files.
 
-Usage:  python calibrate_l2.py [config.yaml]
+Usage:  python calibrate_l2.py [config.yaml] [calibration.yaml]
 """
 
 import sys
@@ -24,11 +24,12 @@ def l2_action(score, block_below, allow_above):
 
 def main():
     cfg = load_config(sys.argv[1] if len(sys.argv) > 1 else "config.yaml")
+    calibration = load_config(sys.argv[2] if len(sys.argv) > 2 else "calibration.yaml")
     api = ApiClient(cfg, load_api_key())
     examples = cfg["topic"]["on_topic_examples"]
     block_below = cfg["guardrails"]["embedding"]["block_below"]
     allow_above = cfg["guardrails"]["embedding"]["allow_above"]
-    groups = cfg["calibration"]["l2"]
+    groups = calibration["l2"]
 
     # One API call for everything: examples first, then all test messages.
     messages = [m for group in groups.values() for m in group["messages"]]
