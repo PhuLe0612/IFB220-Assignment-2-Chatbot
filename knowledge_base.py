@@ -69,3 +69,20 @@ def build_store(api, rag_cfg):
         persist_directory=rag_cfg["persist_dir"],
         collection_metadata={"hnsw:space": "cosine"},  # cosine similarity, like L2
     )
+
+
+def open_store(api, rag_cfg):
+    """Open the saved vector store, building it first if it's empty.
+
+    Assumes data/ doesn't change after the first build. To rebuild (new data
+    or new chunk settings), delete persist_dir.
+    """
+    store = Chroma(
+        persist_directory=rag_cfg["persist_dir"],
+        embedding_function=ApiClientEmbeddings(api),
+        collection_metadata={"hnsw:space": "cosine"},
+    )
+    if store._collection.count() == 0:  # first run, or an earlier build was interrupted
+        print("Building the knowledge base (first run only, this can take a minute)...")
+        store = build_store(api, rag_cfg)
+    return store

@@ -3,6 +3,9 @@ This project aims to implement the following course content:
 - Week 9: LLM Guardrails
 - Week 10: Retrieval Augmented Generation
 
+- i cheked ai generated content against lecture content 
+- one thing that is extremely useful is that ai can research the topic on my behalf because i don't know anything about this topic.
+
 
 ## Guardrail layers
 
@@ -78,6 +81,16 @@ The RAG pipeline follows the modules from the Week 10 tutorial, using LangChain 
 
 LlamaIndex (also shown in the tutorial) was not used, because installing it would have downgraded the `openai` library the project is built on (3.35.1 → 2.54.0).
 
+### When the knowledge base is built
+**Assumption:** the documents in `data/` don't change after the knowledge base is first built. Rule at start-up (`open_store` in `knowledge_base.py`):
+- **The store in `chroma_db/` is empty or missing** (first run, or an earlier build was interrupted): it is built from `data/`. This embeds every chunk once and prints "Building the knowledge base…" so the wait is explained.
+- **The store already has chunks:** it is reused, with no embedding calls.
+- **To rebuild** (new or changed documents, or new `chunk_size` / `chunk_overlap` in `config.yaml`): delete the `chroma_db/` folder and start the program again.
+
+The check is "does the store contain any chunks", not "does the folder exist", because testing showed an interrupted build leaves an empty `chroma_db/` folder behind. Building is never run into a store that already has chunks, because Chroma adds a second copy of every chunk instead of replacing them (also found in testing).
+
+**Limitation:** changing `data/` or the chunk settings without deleting `chroma_db/` silently keeps using the old store. An automatic check (saving a fingerprint of the data and settings, and rebuilding when it changes) would remove this risk, but was left out to keep the design simple under the assumption above.
+
 ### Sources
 
 - `data/abseiling.txt`: Wikipedia, "Abseiling", https://en.wikipedia.org/wiki/Abseiling (revision 1376711649, CC BY-SA 4.0)
@@ -121,6 +134,6 @@ LlamaIndex (also shown in the tutorial) was not used, because installing it woul
 - `data/wikivoyage_rock_climbing.txt`: Wikivoyage, "Rock climbing", https://en.wikivoyage.org/wiki/Rock_climbing (revision 5380146, CC BY-SA 4.0)
 
 ### Changing the topic
-To use the assistant for another topic, replace the files in `data/` with documents for that topic and update `config.yaml`.
+To use the assistant for another topic, replace the files in `data/` with documents for that topic, update `config.yaml`, and **delete the `chroma_db/` folder** so the knowledge base is rebuilt from the new documents on the next start.
 
 **Assumption:** when the topic is changed, the organisation deploying the assistant provides its own company-specific documents (e.g. product information, policies, FAQs) in `data/`, either alongside public sources like Wikipedia or instead of them. The organisation is responsible for that data being accurate, up to date and allowed to be used for this purpose. Its files use the same format: `.txt` with the same header, where `Source:` can name an internal document instead of a URL.
