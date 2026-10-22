@@ -15,7 +15,10 @@ def main():
         store = open_store(api, cfg["rag"])
     except ApiError as e:
         sys.exit(f"Could not build the knowledge base: {e.message}")
-    bot = Chatbot(cfg, api, store)
+    try:
+        bot = Chatbot(cfg, api, store)
+    except ApiError as e:
+        sys.exit(f"Could not start the topic check: {e.message}")
 
     print("(Type /quit to exit or /stats for usage.)")
     print(f"Assistant: {bot.greet()}")

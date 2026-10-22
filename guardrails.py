@@ -10,6 +10,20 @@ def cosine_sim(a, b):
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
 
 
+def l2_score(message_vec, example_vecs):
+    """Guardrail L2: the highest cosine similarity between the message and any on-topic example."""
+    return max(cosine_sim(message_vec, e) for e in example_vecs)
+
+
+def l2_action(score, block_below, allow_above):
+    """What L2 does with a score: "refuse", "L3" (ask the classifier) or "allow"."""
+    if score < block_below:
+        return "refuse"
+    if score > allow_above:
+        return "allow"
+    return "L3"
+
+
 def normalise(text):
     """Make text easier to match: same characters, lowercase, no punctuation, single spaces."""
     text = unicodedata.normalize(

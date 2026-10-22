@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from api_client import ApiError, ContentFilterError
 from context_manager import compress_history
-from guardrails import check_input_rules, redact_pii
+from guardrails import check_input_rules, l2_action, l2_score, redact_pii
 from knowledge_base import format_context, retrieve
 
 # The assistant's system prompt (guardrail L4). The {placeholders} are filled from
@@ -89,6 +89,9 @@ class Chatbot:
             "content": build_system_prompt(cfg["topic"], cfg["rag"]["grounding"]),
         }
         self.rewrite_instruction = REWRITE_INSTRUCTION.format(name=cfg["topic"]["name"])
+        # L2: embed the on-topic examples once at start-up; each message is compared
+        # with these. Raises ApiError if the call fails (main.py exits with the reason).
+        self.example_vecs = api.embed(cfg["topic"]["on_topic_examples"], purpose="l2_examples")
         self.history = []  # user and assistant messages, oldest first
         self.log_path = os.path.join(cfg["logging"]["dir"], "guardrails.jsonl")
 
@@ -130,6 +133,22 @@ class Chatbot:
             if reason == "too_long":
                 return f"Please keep your message under {self.cfg['guardrails']['max_input_chars']} characters."
             return self.refusal
+
+        # L2: compare the meaning of the message (on its own) with the on-topic examples.
+        # A failed call is shown like any other API error (fail closed).
+        emb_cfg = self.cfg["guardrails"]["embedding"]
+        try:
+            message_vec = self.api.embed([user_text], purpose="l2")[0]
+        except ApiError as e:
+            decision["outcome"] = f"error: {e.kind}"
+            return e.message
+        score = l2_score(message_vec, self.example_vecs)
+        decision["l2_score"] = round(score, 3)
+        decision["l2"] = l2_action(score, emb_cfg["block_below"], emb_cfg["allow_above"])
+        if decision["l2"] == "refuse":
+            decision["outcome"] = "refused"
+            return self.refusal
+        # "L3" (in between): the classifier decides (Part 2). "allow": carry on.
 
         # RAG: the text used to search the knowledge base (before this message is
         # added to the history, so "previous message" really is the previous one)

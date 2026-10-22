@@ -13,16 +13,7 @@ THIS IS A CALIBRATION TEST.
 import sys
 
 from api_client import load_config, load_api_key, ApiClient
-from guardrails import cosine_sim
-
-
-def l2_action(score, block_below, allow_above):
-    """What L2 does with a score: refuse, ask L3, or allow."""
-    if score < block_below:
-        return "refuse"
-    if score > allow_above:
-        return "allow"
-    return "L3"
+from guardrails import l2_action, l2_score  # the same code the chatbot uses
 
 
 def main():
@@ -51,7 +42,7 @@ def main():
         for message in group["messages"]:
             vec = message_vecs[i]
             i += 1
-            score = max(cosine_sim(vec, e) for e in example_vecs)
+            score = l2_score(vec, example_vecs)
             scores.append(score)
             action = l2_action(score, block_below, allow_above)
             # The two mistakes L2 must not make:
