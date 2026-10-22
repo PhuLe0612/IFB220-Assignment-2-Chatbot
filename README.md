@@ -1,3 +1,9 @@
+This project aims to implement the following course content:
+- Week 8: Prompt engineering
+- Week 9: LLM Guardrails
+- Week 10: Retrieval Augmented Generation
+
+
 ## Guardrail layers
 
 Layers are listed in the order a message passes through them.
@@ -11,15 +17,19 @@ Layers are listed in the order a message passes through them.
 - **Runs where:** local Python, no API call.
 
 ### L2: embedding check
-- **What it does:** compares the meaning of the message with the `on_topic_examples` using cosine similarity. A low score is refused, a high score is allowed, and an in-between score is passed to L3.
+- **What it does:** compares the meaning of the message with the `on_topic_examples` in `config.yaml` using cosine similarity. A low score is refused, a high score is allowed, and an in-between score is passed to L3. The two thresholds are chosen from measured scores using `calibrate_l2.py`.
 - **Runs where:** embeddings API.
 
 ### L3: LLM classifier
 - **What it does:** a separate, strict model call that labels the message `on_topic`, `off_topic`, `injection` or `unsafe`. It only runs for L2's in-between scores.
 - **Runs where:** chat API.
 
+### Retrieval (RAG)
+- **What it does:** not a guardrail, but the step between the input checks and the answer. It finds the passages in the knowledge base (`data/`) that are most similar to the message and passes them to the main call, so the answer is based on the documents. See "Knowledge base (RAG data)" below.
+- **Runs where:** embeddings API, then a local vector database (Chroma).
+
 ### L4: system prompt
-- **What it does:** gives the assistant its rules: stay on topic, never reveal instructions, put safety first, and how to handle unknown information, PII labels and questions about the conversation.
+- **What it does:** gives the assistant its rules: stay on topic, never reveal instructions, put safety first, how to use the retrieved passages, and how to handle unknown information, PII labels and questions about the conversation.
 - **Runs where:** chat API (the main call).
 
 ### L0: Azure content filter
@@ -36,17 +46,81 @@ Layers are listed in the order a message passes through them.
 ```
 message → PII → L1 → L2 ─┬─ low ──────────→ refuse
                          ├─ in between → L3 ─→ refuse / allow
-                         └─ high ────────────→ L4 (+ L0) → L5 → reply
+                         └─ high ────────────→ retrieve passages → L4 (+ L0) → L5 → reply
 ```
+Refused messages never reach retrieval, so off-topic text is not searched for in the knowledge base.
 
 
-I have a question about Assessment 2 and the RAG tutorial.
+## Knowledge base (RAG data)
 
-My chatbot uses the retrieval part of RAG as a guardrail (L2): it embeds each user message with text-embedding-3-small, compares it with on-topic example questions from config.yaml using cosine similarity, and uses the best score to refuse, allow, or pass the message to an LLM classifier.
-Instead of LangChain + Chroma, as in the tutorial, I've written this with numpy, keeping the vectors in a Python list. There are only about 30 examples, so a vector database didn't seem necessary.
-I did this so that every API call goes through my own client, which handles errors and logs token usage. LangChain's calls would bypass that logging.
-I'm not using the generation part of RAG (no document collection is fed into the answers), because the brief focuses on topic restriction, and I wanted to avoid unnecessary complexity and dependencies.
-My questions:
+The assistant answers from a small collection of climbing documents, retrieved with RAG (Week 10).
 
-Is this alternative implementation acceptable, or do you expect LangChain/LlamaIndex to be used?
-Is a full RAG pipeline (answers grounded in documents) expected for this assessment?
+### What the data is
+- Plain-text files (`.txt`) in the `data/` folder, one topic per file.
+- Each file starts with a short header giving its title, source and licence.
+- The documents cover the assistant's scope: technique, gear, ropes and anchors, grades, safety, bouldering and gym climbing, climbing-specific training, injury prevention and climbing destinations.
+
+### Where it comes from
+- **Wikipedia articles** on climbing topics (most of the collection). Wikipedia text is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which allows reuse with attribution. Each file records the article's title and URL.
+- **Wikivoyage pages** for climbing destinations worldwide (a general rock-climbing travel guide and Kalymnos). Wikivoyage is Wikipedia's sister travel guide and uses the same CC BY-SA 4.0 licence.
+- **Not used:** content from climbing websites, gyms or magazines (usually copyrighted), and AI-generated text (the assistant should be grounded in checkable facts, not text that may contain made-up information).
+
+**How this example data was collected:** the climbing documents were gathered by an AI assistant (Hermes Agent), following written instructions: use only Wikipedia and Wikivoyage, download each article's text through the official MediaWiki API, record its URL and revision ID, and remove only the reference and link sections. The AI selected and downloaded the articles but did not write or rewrite any of their content. The collected files were then checked against these instructions (see the AI usage section).
+
+### How it is used
+The RAG pipeline follows the modules from the Week 10 tutorial, using LangChain and Chroma:
+- **Ingestion:** the `.txt` files in `data/` are loaded.
+- **Chunking:** each document is split into overlapping chunks.
+- **Embedding:** each chunk is embedded with `text-embedding-3-small`. These calls go through the project's own `ApiClient`, so they are error-handled and logged like every other API call.
+- **Vector store:** the embeddings are stored in a Chroma database in `chroma_db/`. It is generated from `data/`, so it is not committed and can be rebuilt at any time.
+- **Retrieval:** for each allowed message, the most similar chunks are found.
+- **Generation:** the retrieved chunks are added to the main chat call in `chatbot.py`, not through LangChain's `RetrievalQA` chain. This keeps every answer inside the project's guardrails, error handling and usage logging.
+
+LlamaIndex (also shown in the tutorial) was not used, because installing it would have downgraded the `openai` library the project is built on (3.35.1 → 2.54.0).
+
+### Sources
+
+- `data/abseiling.txt`: Wikipedia, "Abseiling", https://en.wikipedia.org/wiki/Abseiling (revision 1376711649, CC BY-SA 4.0)
+- `data/anchor_climbing.txt`: Wikipedia, "Anchor (climbing)", https://en.wikipedia.org/wiki/Anchor_(climbing) (revision 1360115227, CC BY-SA 4.0)
+- `data/belay_device.txt`: Wikipedia, "Belay device", https://en.wikipedia.org/wiki/Belay_device (revision 1357742907, CC BY-SA 4.0)
+- `data/belaying.txt`: Wikipedia, "Belaying", https://en.wikipedia.org/wiki/Belaying (revision 1371641306, CC BY-SA 4.0)
+- `data/bouldering.txt`: Wikipedia, "Bouldering", https://en.wikipedia.org/wiki/Bouldering (revision 1381426477, CC BY-SA 4.0)
+- `data/campus_board.txt`: Wikipedia, "Campus board", https://en.wikipedia.org/wiki/Campus_board (revision 1381286959, CC BY-SA 4.0)
+- `data/carabiner.txt`: Wikipedia, "Carabiner", https://en.wikipedia.org/wiki/Carabiner (revision 1369215468, CC BY-SA 4.0)
+- `data/climbers_finger.txt`: Wikipedia, "Climber's finger", https://en.wikipedia.org/wiki/Climber's_finger (revision 1357353190, CC BY-SA 4.0)
+- `data/climbing_gym.txt`: Wikipedia, "Climbing gym", https://en.wikipedia.org/wiki/Climbing_gym (revision 1378554245, CC BY-SA 4.0)
+- `data/climbing_harness.txt`: Wikipedia, "Climbing harness", https://en.wikipedia.org/wiki/Climbing_harness (revision 1357743531, CC BY-SA 4.0)
+- `data/climbing_injuries.txt`: Wikipedia, "Climbing injuries", https://en.wikipedia.org/wiki/Climbing_injuries (revision 1313907084, CC BY-SA 4.0)
+- `data/climbing_shoe.txt`: Wikipedia, "Climbing shoe", https://en.wikipedia.org/wiki/Climbing_shoe (revision 1365502363, CC BY-SA 4.0)
+- `data/climbing_wall.txt`: Wikipedia, "Climbing wall", https://en.wikipedia.org/wiki/Climbing_wall (revision 1380611703, CC BY-SA 4.0)
+- `data/crack_climbing.txt`: Wikipedia, "Crack climbing", https://en.wikipedia.org/wiki/Crack_climbing (revision 1367832832, CC BY-SA 4.0)
+- `data/dynamic_rope.txt`: Wikipedia, "Dynamic rope", https://en.wikipedia.org/wiki/Dynamic_rope (revision 1357672967, CC BY-SA 4.0)
+- `data/el_capitan.txt`: Wikipedia, "El Capitan", https://en.wikipedia.org/wiki/El_Capitan (revision 1368970907, CC BY-SA 4.0)
+- `data/face_climbing.txt`: Wikipedia, "Face climbing", https://en.wikipedia.org/wiki/Face_climbing (revision 1367832905, CC BY-SA 4.0)
+- `data/fall_factor.txt`: Wikipedia, "Fall factor", https://en.wikipedia.org/wiki/Fall_factor (revision 1302749955, CC BY-SA 4.0)
+- `data/figure_eight_loop.txt`: Wikipedia, "Figure-eight loop", https://en.wikipedia.org/wiki/Figure-eight_loop (revision 1300951112, CC BY-SA 4.0)
+- `data/fontainebleau_rock_climbing.txt`: Wikipedia, "Fontainebleau rock climbing", https://en.wikipedia.org/wiki/Fontainebleau_rock_climbing (revision 1361540932, CC BY-SA 4.0)
+- `data/frog_buttress.txt`: Wikipedia, "Frog Buttress", https://en.wikipedia.org/wiki/Frog_Buttress (revision 1347728707, CC BY-SA 4.0)
+- `data/glossary_of_climbing_terms.txt`: Wikipedia, "Glossary of climbing terms", https://en.wikipedia.org/wiki/Glossary_of_climbing_terms (revision 1377966760, CC BY-SA 4.0)
+- `data/grade_climbing.txt`: Wikipedia, "Grade (climbing)", https://en.wikipedia.org/wiki/Grade_(climbing) (revision 1380703310, CC BY-SA 4.0)
+- `data/grampians_national_park.txt`: Wikipedia, "Grampians National Park", https://en.wikipedia.org/wiki/Grampians_National_Park (revision 1378796696, CC BY-SA 4.0)
+- `data/kalymnos_wikivoyage.txt`: Wikivoyage, "Kalymnos", https://en.wikivoyage.org/wiki/Kalymnos (revision 5310419, CC BY-SA 4.0)
+- `data/kangaroo_point_cliffs.txt`: Wikipedia, "Kangaroo Point Cliffs", https://en.wikipedia.org/wiki/Kangaroo_Point_Cliffs (revision 1374550008, CC BY-SA 4.0)
+- `data/lead_climbing.txt`: Wikipedia, "Lead climbing", https://en.wikipedia.org/wiki/Lead_climbing (revision 1373146908, CC BY-SA 4.0)
+- `data/mount_arapiles.txt`: Wikipedia, "Mount Arapiles", https://en.wikipedia.org/wiki/Mount_Arapiles (revision 1369479135, CC BY-SA 4.0)
+- `data/nut_climbing.txt`: Wikipedia, "Nut (climbing)", https://en.wikipedia.org/wiki/Nut_(climbing) (revision 1357780739, CC BY-SA 4.0)
+- `data/quickdraw.txt`: Wikipedia, "Quickdraw", https://en.wikipedia.org/wiki/Quickdraw (revision 1378928494, CC BY-SA 4.0)
+- `data/rock_climbing.txt`: Wikipedia, "Rock climbing", https://en.wikipedia.org/wiki/Rock_climbing (revision 1380879238, CC BY-SA 4.0)
+- `data/rock_climbing_equipment.txt`: Wikipedia, "Rock-climbing equipment", https://en.wikipedia.org/wiki/Rock-climbing_equipment (revision 1357759431, CC BY-SA 4.0)
+- `data/rock_climbing_in_australia.txt`: Wikipedia, "Rock climbing in Australia", https://en.wikipedia.org/wiki/Rock_climbing_in_Australia (revision 1356254332, CC BY-SA 4.0)
+- `data/slab_climbing.txt`: Wikipedia, "Slab climbing", https://en.wikipedia.org/wiki/Slab_climbing (revision 1367832964, CC BY-SA 4.0)
+- `data/sport_climbing.txt`: Wikipedia, "Sport climbing", https://en.wikipedia.org/wiki/Sport_climbing (revision 1350913856, CC BY-SA 4.0)
+- `data/spring_loaded_camming_device.txt`: Wikipedia, "Spring-loaded camming device", https://en.wikipedia.org/wiki/Spring-loaded_camming_device (revision 1357692475, CC BY-SA 4.0)
+- `data/top_rope_climbing.txt`: Wikipedia, "Top rope climbing", https://en.wikipedia.org/wiki/Top_rope_climbing (revision 1379035040, CC BY-SA 4.0)
+- `data/traditional_climbing.txt`: Wikipedia, "Traditional climbing", https://en.wikipedia.org/wiki/Traditional_climbing (revision 1355624335, CC BY-SA 4.0)
+- `data/wikivoyage_rock_climbing.txt`: Wikivoyage, "Rock climbing", https://en.wikivoyage.org/wiki/Rock_climbing (revision 5380146, CC BY-SA 4.0)
+
+### Changing the topic
+To use the assistant for another topic, replace the files in `data/` with documents for that topic and update `config.yaml`.
+
+**Assumption:** when the topic is changed, the organisation deploying the assistant provides its own company-specific documents (e.g. product information, policies, FAQs) in `data/`, either alongside public sources like Wikipedia or instead of them. The organisation is responsible for that data being accurate, up to date and allowed to be used for this purpose. Its files use the same format: `.txt` with the same header, where `Source:` can name an internal document instead of a URL.
