@@ -3,3 +3,5 @@
 __pycache__/
 logs/
 Context/
+# Chroma vector database: generated from data/, rebuilt when needed
+chroma_db/
