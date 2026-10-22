@@ -142,6 +142,10 @@ class Chatbot:
         except ApiError as e:
             decision["outcome"] = f"error: {e.kind}"
             return e.message
+        decision["retrieved"] = [
+            {"title": c.metadata["title"], "file": c.metadata["file"], "score": round(s, 3)}
+            for c, s in chunks
+        ]
         context_message = {"role": "system", "content": format_context(chunks, self.cfg["topic"]["name"])}
 
         # L4 (system prompt) + L0 (Azure content filter): the main call.
