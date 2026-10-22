@@ -108,6 +108,15 @@ chat:
   temperature: 0.5
   max_tokens: 500
 
+# Retrieval-augmented generation (RAG). The knowledge base is built from the
+# .txt files in data_dir and saved to persist_dir (delete it to force a rebuild).
+rag:
+  data_dir: "data/"
+  persist_dir: "chroma_db/"
+  chunk_size: 512       # characters per chunk
+  chunk_overlap: 64     # characters shared by neighbouring chunks
+  top_k: 3              # chunks retrieved per message
+
 logging:
   dir: "logs/"
   log_user_text: True
