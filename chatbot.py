@@ -25,7 +25,24 @@ Rules:
 6. Use the refusal message only for topics outside {name}. If a {name} question needs information you don't have (e.g. details of a specific business, or something the user hasn't told you), say so and suggest where to find it.
 7. Users may mention personal details (name, contact details, where they live). That does not make a message off-topic: answer the {name} question in it. Labels such as [PHONE], [EMAIL] and [CARD] mark details removed for privacy.
 8. Questions about this conversation (e.g. what the user said earlier) are allowed.
+{grounding_rule}
 """
+
+# Rule 9 of the system prompt: how strictly answers must stick to the retrieved
+# passages. Chosen with rag.grounding in config.yaml. {name} is the topic.
+GROUNDING_RULES = {
+    "strict": (
+        "9. Answer {name} questions using ONLY the reference passages. If the answer "
+        "is not stated in the passages, reply with exactly: \"I don't have that "
+        "information in my knowledge base.\" and then suggest where the user could "
+        "find it. Do not use prior knowledge. Do not guess."
+    ),
+    "loose": (
+        "9. Base your answer on the reference passages when they cover the question. "
+        "Only if they don't, answer from general {name} knowledge. Never contradict "
+        "the passages."
+    ),
+}
 
 # Sent once at start-up so the model writes its own introduction.
 GREETING_INSTRUCTION = (
@@ -45,13 +62,17 @@ REWRITE_INSTRUCTION = (
 )
 
 
-def build_system_prompt(topic):
-    """Fill the template with the topic section of config.yaml."""
+def build_system_prompt(topic, grounding):
+    """Fill the template with the topic section of config.yaml and the chosen
+    grounding rule ("strict" or "loose")."""
+    if grounding not in GROUNDING_RULES:
+        raise ValueError(f"rag.grounding must be one of {list(GROUNDING_RULES)}, not {grounding!r}")
     return SYSTEM_PROMPT_TEMPLATE.format(
         persona=topic["persona"],
         name=topic["name"],
         description=topic["description"].strip(),
         refusal=topic["refusal_message"].strip(),
+        grounding_rule=GROUNDING_RULES[grounding].format(name=topic["name"]),
     )
 
 
@@ -63,7 +84,10 @@ class Chatbot:
         self.api = api
         self.store = store  # the RAG knowledge base (a Chroma vector store)
         self.refusal = cfg["topic"]["refusal_message"].strip()
-        self.system_message = {"role": "system", "content": build_system_prompt(cfg["topic"])}
+        self.system_message = {
+            "role": "system",
+            "content": build_system_prompt(cfg["topic"], cfg["rag"]["grounding"]),
+        }
         self.rewrite_instruction = REWRITE_INSTRUCTION.format(name=cfg["topic"]["name"])
         self.history = []  # user and assistant messages, oldest first
         self.log_path = os.path.join(cfg["logging"]["dir"], "guardrails.jsonl")

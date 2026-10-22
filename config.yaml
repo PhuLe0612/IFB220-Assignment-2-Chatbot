@@ -117,6 +117,10 @@ rag:
   chunk_overlap: 64     # characters shared by neighbouring chunks
   top_k: 3              # chunks retrieved per message
   rewrite_query: True   # rewrite follow-ups as stand-alone search queries (one extra chat call)
+  # How strictly answers stick to the retrieved passages:
+  #   "strict" = only from the passages; otherwise say the information isn't available
+  #   "loose"  = prefer the passages; if they don't cover it, use general knowledge
+  grounding: "loose"
 
 logging:
   dir: "logs/"
