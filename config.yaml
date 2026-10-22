@@ -116,6 +116,7 @@ rag:
   chunk_size: 512       # characters per chunk
   chunk_overlap: 64     # characters shared by neighbouring chunks
   top_k: 3              # chunks retrieved per message
+  rewrite_query: True   # rewrite follow-ups as stand-alone search queries (one extra chat call)
 
 logging:
   dir: "logs/"

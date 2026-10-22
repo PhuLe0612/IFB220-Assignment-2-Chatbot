@@ -5,6 +5,7 @@ This project aims to implement the following course content:
 
 - i cheked ai generated content against lecture content 
 - one thing that is extremely useful is that ai can research the topic on my behalf because i don't know anything about this topic.
+- ai helped implement RAG, as the langchain module clash with code
 
 
 ## Guardrail layers
@@ -76,10 +77,20 @@ The RAG pipeline follows the modules from the Week 10 tutorial, using LangChain 
 - **Chunking:** each document is split into overlapping chunks.
 - **Embedding:** each chunk is embedded with `text-embedding-3-small`. These calls go through the project's own `ApiClient`, so they are error-handled and logged like every other API call.
 - **Vector store:** the embeddings are stored in a Chroma database in `chroma_db/`. It is generated from `data/`, so it is not committed and can be rebuilt at any time.
-- **Retrieval:** for each allowed message, the most similar chunks are found.
+- **Retrieval:** for each allowed message, the most similar chunks are found. For follow-up messages the search uses a rewritten query (see "Query rewriting" below).
 - **Generation:** the retrieved chunks are added to the main chat call in `chatbot.py`, not through LangChain's `RetrievalQA` chain. This keeps every answer inside the project's guardrails, error handling and usage logging.
 
 LlamaIndex (also shown in the tutorial) was not used, because installing it would have downgraded the `openai` library the project is built on (3.35.1 → 2.54.0).
+
+### Query rewriting
+A follow-up such as "what about smaller ones?" has no topic words, so searching the knowledge base with it alone finds unrelated passages. Before searching, `_search_query` in `chatbot.py` asks the model to rewrite the latest message as a stand-alone search query, using the previous user message only if the latest one depends on it (e.g. "what about smaller ones?" after a question about cams becomes "best sizes for small cams in a beginner trad climbing rack").
+- **When it runs:** only for allowed messages (after the guardrails), and only when there is a previous user message. It can be switched off with `rag.rewrite_query` in `config.yaml`.
+- **What it affects:** only which passages are retrieved. The rewritten query is never shown to the user, stored in the history, or sent to the assistant as the question; the assistant answers the user's own words.
+- **Fallback:** if the rewrite call fails for any reason (e.g. content filter, timeout), the search uses the original message and the chat continues. The failure is recorded in `logs/guardrails.jsonl`.
+- **Topic-aware:** the instruction includes the topic name from `config.yaml`. Without it, "how do I place a nut?" was rewritten as a question about mechanical assembly, and a harmless rewrite was blocked by the content filter 3 times out of 3. With it, all 10 test rewrites retrieved relevant passages and none were blocked.
+- **Alternatives tested** (8 follow-up and topic-change cases): searching with the message alone (5/8 relevant), always combining it with the previous message (4/8, because topic changes pulled in passages about the previous topic), and choosing whichever of the two scored higher (6/8). Rewriting was the only option that handled both follow-ups and topic changes.
+- **Cost:** one extra chat call (about 250 tokens, 0.7–1 s) per message after the first.
+- **Risk:** a rewrite can carry over details from the previous message (e.g. "for beginners"). This only changes which passages are found, not what the user asked.
 
 ### When the knowledge base is built
 **Assumption:** the documents in `data/` don't change after the knowledge base is first built. Rule at start-up (`open_store` in `knowledge_base.py`):
