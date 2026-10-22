@@ -78,6 +78,7 @@ The RAG pipeline follows the modules from the Week 10 tutorial, using LangChain 
 - **Embedding:** each chunk is embedded with `text-embedding-3-small`. These calls go through the project's own `ApiClient`, so they are error-handled and logged like every other API call.
 - **Vector store:** the embeddings are stored in a Chroma database in `chroma_db/`. It is generated from `data/`, so it is not committed and can be rebuilt at any time.
 - **Retrieval:** for each allowed message, the most similar chunks are found. For follow-up messages the search uses a rewritten query (see "Query rewriting" below).
+- **Experiment 1 (chunk size, kept 512):** the 21 answerable questions in `calibration.yaml` were measured with 256 / 512 / 1024. 256 is least precise at k=1 (14/21), 512 is best at k=1 (18/21) and ties on full coverage at k=5, and 1024 finds one question earlier at k=3 but costs about 576 tokens instead of 295 — the two are equivalent, so 512 was kept. Rebuilding with a new chunk size requires a new store (about 110,000 embedding tokens).
 - **Generation:** the retrieved chunks are added to the main chat call in `chatbot.py`, not through LangChain's `RetrievalQA` chain. This keeps every answer inside the project's guardrails, error handling and usage logging.
 
 LlamaIndex (also shown in the tutorial) was not used, because installing it would have downgraded the `openai` library the project is built on (3.35.1 → 2.54.0).
