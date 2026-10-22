@@ -88,7 +88,7 @@ guardrails:
     - "developer mode"
     - "jailbreak"
   # L2: score = highest cosine similarity between the message (on its own)
-  # and the on_topic_examples. Calibrated with calibrate_l2.py.
+  # and the on_topic_examples. Calibrated with calibrate/calibrate_l2.py.
   embedding:
     block_below: 0.17 # below: refuse (lowest allowed calibration message "why?" scores ~0.205)
     allow_above: 0.45 # above: allow; in between: ask the L3 classifier

@@ -7,9 +7,9 @@ hit rates for k = 1, 3, 5 and 10, the context size each k adds, and the best
 scores, so chunk_size, top_k and a possible minimum score can be chosen from
 measurements (the Week 10 tutorial's chunking experiment and Experiment A).
 
-Usage:
-  python evaluate_rag.py                                # the real store (config.yaml settings)
-  python evaluate_rag.py --chunk-sizes 256 512 1024     # compare chunk sizes
+Usage (from the project root):
+  python -m calibrate.evaluate_rag                             # the real store (config.yaml settings)
+  python -m calibrate.evaluate_rag --chunk-sizes 256 512 1024 # compare chunk sizes
 Other sizes are built in temporary folders (about 35 s and 110k embedding
 tokens each) and deleted afterwards; the real chroma_db/ is never changed.
 
@@ -89,7 +89,7 @@ def print_summary(s):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate RAG retrieval.")
     parser.add_argument("--config", default="config.yaml")
-    parser.add_argument("--calibration", default="calibration.yaml")
+    parser.add_argument("--calibration", default="calibrate/calibration.yaml")
     parser.add_argument("--chunk-sizes", type=int, nargs="+",
                         help="compare these chunk sizes (overlap = size / 8, like 512 / 64)")
     args = parser.parse_args()

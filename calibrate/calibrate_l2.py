@@ -4,7 +4,8 @@ Scores the labelled messages in the `l2` section of calibration.yaml against the
 on_topic_examples in config.yaml, and shows what L2 would do with each one under
 the current thresholds. Everything topic-specific lives in the two YAML files.
 
-Usage:  python calibrate_l2.py [config.yaml] [calibration.yaml]
+Usage (from the project root):
+  python -m calibrate.calibrate_l2 [config.yaml] [calibrate/calibration.yaml]
 
 THIS IS A CALIBRATION TEST.
 """
@@ -26,7 +27,7 @@ def l2_action(score, block_below, allow_above):
 
 def main():
     cfg = load_config(sys.argv[1] if len(sys.argv) > 1 else "config.yaml")
-    calibration = load_config(sys.argv[2] if len(sys.argv) > 2 else "calibration.yaml")
+    calibration = load_config(sys.argv[2] if len(sys.argv) > 2 else "calibrate/calibration.yaml")
     api = ApiClient(cfg, load_api_key())
     examples = cfg["topic"]["on_topic_examples"]
     block_below = cfg["guardrails"]["embedding"]["block_below"]
