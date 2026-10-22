@@ -86,3 +86,9 @@ def open_store(api, rag_cfg):
         print("Building the knowledge base (first run only, this can take a minute)...")
         store = build_store(api, rag_cfg)
     return store
+
+
+def retrieve(store, text, k):
+    """Block E: the k chunks most similar to `text`, best first, as
+    (chunk, score) pairs. The score is cosine similarity (higher = closer)."""
+    return store.similarity_search_with_relevance_scores(text, k=k)
