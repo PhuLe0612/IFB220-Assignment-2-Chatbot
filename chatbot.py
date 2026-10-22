@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from api_client import ApiError, ContentFilterError
 from context_manager import compress_history
 from guardrails import check_input_rules, redact_pii
+from knowledge_base import format_context, retrieve
 
 # The assistant's system prompt (guardrail L4). The {placeholders} are filled from
 # config.yaml, so changing the topic needs no code changes.
@@ -110,10 +111,22 @@ class Chatbot:
         # added to the history, so "previous message" really is the previous one)
         search_query = self._search_query(user_text, decision)
 
-        # L4 (system prompt) + L0 (Azure content filter): the main call
-        self.history.append({"role": "user", "content": user_text})
+        # RAG: find the passages for this message. A failed search is handled
+        # like a failed main call, because the answer is meant to be based on them.
         try:
-            reply = self.api.chat([self.system_message] + self.history, purpose="assistant")
+            chunks = retrieve(self.store, search_query, self.cfg["rag"]["top_k"])
+        except ApiError as e:
+            decision["outcome"] = f"error: {e.kind}"
+            return e.message
+        context_message = {"role": "system", "content": format_context(chunks, self.cfg["topic"]["name"])}
+
+        # L4 (system prompt) + L0 (Azure content filter): the main call.
+        # The passages go just before the latest message and are NOT stored in the history.
+        user_message = {"role": "user", "content": user_text}
+        messages = [self.system_message] + self.history + [context_message, user_message]
+        self.history.append(user_message)
+        try:
+            reply = self.api.chat(messages, purpose="assistant")
         except ContentFilterError:
             self.history.pop()  # drop the blocked message, or it would be resent every turn
             decision["l0"] = "blocked"
