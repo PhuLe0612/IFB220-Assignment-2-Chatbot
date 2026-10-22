@@ -12,6 +12,8 @@ Usage:
   python evaluate_rag.py --chunk-sizes 256 512 1024     # compare chunk sizes
 Other sizes are built in temporary folders (about 35 s and 110k embedding
 tokens each) and deleted afterwards; the real chroma_db/ is never changed.
+
+THIS IS A CALIBRATION TEST.
 """
 
 import argparse

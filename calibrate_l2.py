@@ -5,6 +5,8 @@ on_topic_examples in config.yaml, and shows what L2 would do with each one under
 the current thresholds. Everything topic-specific lives in the two YAML files.
 
 Usage:  python calibrate_l2.py [config.yaml] [calibration.yaml]
+
+THIS IS A CALIBRATION TEST.
 """
 
 import sys

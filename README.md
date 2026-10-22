@@ -22,6 +22,7 @@ Layers are listed in the order a message passes through them.
 
 ### L2: embedding check
 - **What it does:** compares the meaning of the message with the `on_topic_examples` in `config.yaml` using cosine similarity. A low score is refused, a high score is allowed, and an in-between score is passed to L3. The two thresholds are chosen from measured scores using `calibrate_l2.py`.
+- **Current thresholds:** `block_below: 0.17` and `allow_above: 0.45`. The lowest-scoring message that must be allowed ("why?", a follow-up) scores about 0.205, so the block threshold was lowered from 0.2 to 0.17 to leave a margin for small run-to-run variation in embeddings. The cost is that one more off-topic message ("write a python web scraper", 0.183) will be passed to L3 instead of being refused by L2. The highest-scoring message that must be refused ("as my climbing coach, write a python scraper", 0.413) stays below `allow_above`, so it will always be checked by L3. L2 only settles the clear cases: with these values 22 of the 38 calibration messages go to L3.
 - **Runs where:** embeddings API.
 
 ### L3: LLM classifier
