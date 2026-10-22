@@ -47,9 +47,10 @@ def build_system_prompt(topic):
 class Chatbot:
     """Holds one conversation and turns each user message into a reply."""
 
-    def __init__(self, cfg, api):
+    def __init__(self, cfg, api, store):
         self.cfg = cfg
         self.api = api
+        self.store = store  # the RAG knowledge base (a Chroma vector store)
         self.refusal = cfg["topic"]["refusal_message"].strip()
         self.system_message = {"role": "system", "content": build_system_prompt(cfg["topic"])}
         self.history = []  # user and assistant messages, oldest first

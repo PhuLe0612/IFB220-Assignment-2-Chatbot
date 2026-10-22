@@ -1,14 +1,21 @@
 """Terminal chat interface: reads input, prints replies, handles commands."""
 
-from api_client import load_config, load_api_key, ApiClient
+import sys
+
+from api_client import load_config, load_api_key, ApiClient, ApiError
 from chatbot import Chatbot
 from context_manager import estimate_tokens
+from knowledge_base import open_store
 
 
 def main():
     cfg = load_config()
     api = ApiClient(cfg, load_api_key())
-    bot = Chatbot(cfg, api)
+    try:
+        store = open_store(api, cfg["rag"])
+    except ApiError as e:
+        sys.exit(f"Could not build the knowledge base: {e.message}")
+    bot = Chatbot(cfg, api, store)
 
     print("(Type /quit to exit or /stats for usage.)")
     print(f"Assistant: {bot.greet()}")
