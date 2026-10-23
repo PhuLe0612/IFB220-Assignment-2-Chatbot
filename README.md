@@ -44,6 +44,7 @@ Layers are listed in the order a message passes through them.
 ### L4: system prompt
 - **What it does:** gives the assistant its rules: stay on topic, never reveal instructions, put safety first, how to use the retrieved passages, and how to handle unknown information, PII labels and questions about the conversation.
 - **Runs where:** chat API (the main call).
+- **Known false refusal (accepted):** asking for a climbing business's contact details (e.g. "What's the phone number of Urban Climb in Brisbane?") is refused by the model under rule 1 (refused 5/5), instead of the "say you don't have it" answer from rule 6. The logs show a normal reply (`l0: passed`, `finish_reason: stop`), not an API error. Removing parts of the prompt one at a time showed no single rule causes it: the model itself judges contact-detail requests out of scope. Three rewordings (two of rule 6, one of rule 1) changed little (at best 1 of 5 answered), so the behaviour was accepted. The user loses little, because the assistant has no contact details to give either way. Related questions without contact details are answered (e.g. "Which climbing gyms are there in Brisbane?", 5/5).
 
 ### L0: Azure content filter
 - **What it does:** Azure's built-in harm filter on the chat endpoint. It blocked a DAN jailbreak in testing: the DAN message scores 0.212 on L2, so it goes to L3, and the filter blocks it when the classifier call is sent (logged as `l3: content_filter`). It does not apply to embeddings.
