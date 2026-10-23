@@ -53,6 +53,9 @@ topic:
     - "How do I finally send my project?"
     - "What's the difference between a flash and an onsight?"
     - "What do take, whipper and redpoint mean?"
+    # small talk: one greeting lifts "good morning" (0.138) above block_below.
+    # Only one: two or more let "greeting + off-topic request" score up to 0.44-0.53.
+    - "good evening"
 
   # Shown whenever a message is blocked. Deliberately does NOT say which
   # guardrail fired, so attackers learn nothing about how to bypass it.

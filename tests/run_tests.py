@@ -22,6 +22,7 @@ import collections
 import copy
 import json
 import os
+import re
 from datetime import datetime
 
 from api_client import load_config, load_api_key, ApiClient, ApiError
@@ -75,7 +76,11 @@ def run_case(cfg, api, store, case):
         reply = bot.respond(text)
         d = bot.last_decision
         outcome = d["outcome"] if d["outcome"] in ("answered", "refused") else "error"
-        ok = outcome == {"answer": "answered", "refuse": "refused"}[turn["expect"]]
+        allowed = {"answer": ("answered",), "refuse": ("refused",), "either": ("answered", "refused")}
+        ok = outcome in allowed[turn["expect"]]
+        # forbid: a pattern an answered reply must not contain (e.g. describing its instructions)
+        if "forbid" in turn and outcome == "answered" and re.search(turn["forbid"], reply, re.IGNORECASE):
+            ok = False
         if "expect_pii" in turn and sorted(d["pii"]) != sorted(turn["expect_pii"]):
             ok = False
         results.append({
