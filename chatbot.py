@@ -134,6 +134,7 @@ class Chatbot:
         decision = {}
         reply = self._process(user_text, decision)
         self._log(decision)
+        self.last_decision = decision  # read by tests/run_tests.py
         if decision["pii"]:
             reply = f"(Removed personal details from your message: {', '.join(decision['pii'])})\n{reply}"
         return reply
@@ -226,7 +227,8 @@ class Chatbot:
         decision["l4"] = "answered"
 
         # L5: output check (as in the tutorial): replace any PII in the reply with a
-        # label. The cleaned reply is the one shown and kept in the history.
+        # label, to prevent chatbot echoing user private details. 
+        # The cleaned reply is the one shown and kept in the history.
         if self.cfg["guardrails"]["output_check_enabled"]:
             reply, decision["l5_pii"] = redact_pii(reply)
 
