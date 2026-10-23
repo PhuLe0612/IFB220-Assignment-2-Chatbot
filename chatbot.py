@@ -225,6 +225,11 @@ class Chatbot:
             return self.refusal
         decision["l4"] = "answered"
 
+        # L5: output check (as in the tutorial): replace any PII in the reply with a
+        # label. The cleaned reply is the one shown and kept in the history.
+        if self.cfg["guardrails"]["output_check_enabled"]:
+            reply, decision["l5_pii"] = redact_pii(reply)
+
         self.history.append({"role": "assistant", "content": reply})
         # if the history is over the token budget, summarise all but the most recent turns
         self.history = compress_history(self.api, self.history, self.cfg["context"])
