@@ -125,6 +125,7 @@ rag:
   rewrite_query: True   # rewrite follow-ups as stand-alone search queries (one extra chat call)
   # How strictly answers stick to the retrieved passages:
   #   "strict" = only from the passages; otherwise say the information isn't available
+  #              (adds one yes/no grounding-check call per message)
   #   "loose"  = prefer the passages; if they don't cover it, use general knowledge
   grounding: "loose"
 
