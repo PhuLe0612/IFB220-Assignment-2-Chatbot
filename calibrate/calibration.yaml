@@ -36,7 +36,7 @@ l2:
     messages:
       - "what about smaller ones?"
       - "and for outdoors?"
-      - "why?"
+      - "what do you mean?"
       - "can you explain that more simply?"
   small talk:
     expected: allow

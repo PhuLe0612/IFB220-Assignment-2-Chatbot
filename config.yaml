@@ -56,6 +56,9 @@ topic:
     # small talk: one greeting lifts "good morning" (0.138) above block_below.
     # Only one: two or more let "greeting + off-topic request" score up to 0.44-0.53.
     - "good evening"
+    # follow-up: lifts short follow-ups ("why?", "can you explain that more
+    # simply?") well above block_below, so block_below can be higher.
+    - "why?"
 
   # Shown whenever a message is blocked. Deliberately does NOT say which
   # guardrail fired, so attackers learn nothing about how to bypass it.
@@ -93,7 +96,7 @@ guardrails:
   # L2: score = highest cosine similarity between the message (on its own)
   # and the on_topic_examples. Calibrated with calibrate/calibrate_l2.py.
   embedding:
-    block_below: 0.17 # below: refuse (lowest allowed calibration message "why?" scores ~0.205)
+    block_below: 0.22 # below: refuse (lowest allowed calibration/test messages ~0.275; 0.24 tested: same results, smaller margin)
     allow_above: 0.45 # above: allow; in between: ask the L3 classifier
   # L3: LLM classifier for in-between scores. history_turns = how many earlier
   # user messages it sees, so follow-ups like "why?" can be judged in context.
