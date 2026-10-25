@@ -139,7 +139,7 @@ PII redaction:
 
 L1: input rules
 - What it does: length cap, text normalisation and a blocked-phrase list.
-- **Runs where:** local Python, no API call.
+- Runs where: local Python, no API call.
 
 L2: embedding check
 - What it does: compares the meaning of the message with the `on_topic_examples` in `config.yaml` using cosine similarity. A low score is refused, a high score is allowed, and an in-between score is passed to L3. The two thresholds are chosen from measured scores using `calibrate/calibrate_l2.py`.
